@@ -1,13 +1,14 @@
-<?xml version="1.0" encoding="utf-8"?>
+
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#E8F8F0">
+    android:background="#FFFFFF">
 
     <WebView
         android:id="@+id/webView"
         android:layout_width="match_parent"
-        android:layout_height="match_parent" />
+        android:layout_height="match_parent"
+        android:visibility="gone" />
 
     <TextView
         android:id="@+id/loadingText"
@@ -17,6 +18,61 @@
         android:text="Dash Camera"
         android:textColor="#075C3D"
         android:textSize="24sp"
-        android:textStyle="bold" />
+        android:textStyle="bold"
+        android:visibility="gone" />
+
+    <LinearLayout
+        android:id="@+id/connectScreen"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:gravity="center_horizontal"
+        android:background="#FFFFFF"
+        android:padding="24dp">
+
+        <Space
+            android:layout_width="match_parent"
+            android:layout_height="55dp" />
+
+        <ImageView
+            android:layout_width="90dp"
+            android:layout_height="75dp"
+            android:src="@android:drawable/ic_lock_idle_lock"
+            android:tint="#159B3D"
+            android:contentDescription="Wi-Fi" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Connect to Wi-Fi"
+            android:textColor="#222222"
+            android:textSize="27sp"
+            android:textStyle="bold"
+            android:layout_marginTop="12dp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Connect to Dash Cam's wifi and Turn off the Mobile Data"
+            android:textColor="#666666"
+            android:textSize="16sp"
+            android:gravity="center"
+            android:layout_marginTop="14dp" />
+
+        <Space
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Dash Camera"
+            android:textColor="#087B43"
+            android:textSize="24sp"
+            android:textStyle="bold"
+            android:layout_marginBottom="105dp" />
+
+    </LinearLayout>
 
 </FrameLayout>

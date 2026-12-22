@@ -28,11 +28,18 @@ import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.provider.MediaStore
 import android.content.ContentValues
+import android.os.Handler
+import android.os.Looper
 import java.net.URL
 import java.net.HttpURLConnection
 import java.io.IOException
 
 class MainActivity : AppCompatActivity() {
+
+    private lateinit var connectScreen: View
+    private var isCheckingCamera = false
+    private var cameraPageLoaded = false
+    private val mainHandler = Handler(Looper.getMainLooper())
 
     private lateinit var webView: WebView
 
@@ -96,8 +103,14 @@ class MainActivity : AppCompatActivity() {
 
         webView = findViewById(R.id.webView)
         val loadingText = findViewById<TextView>(R.id.loadingText)
-        loadingText.visibility = View.VISIBLE
-        webView.visibility = View.VISIBLE
+
+        connectScreen = findViewById(R.id.connectScreen)
+
+        loadingText.visibility = View.GONE
+        webView.visibility = View.GONE
+        connectScreen.visibility = View.VISIBLE
+
+
         WebView.setWebContentsDebuggingEnabled(true)
 
         webView.settings.javaScriptEnabled = true
@@ -2348,12 +2361,7 @@ document.getElementById("settingsDownload").onclick =
             }
         }
 
-        if (savedInstanceState == null) {
-            webView.loadUrl(cameraUrl)
-        } else {
-            webView.restoreState(savedInstanceState)
-        }
-
+        // Camera will load only after dash camera Wi-Fi is detected.
         onBackPressedDispatcher.addCallback(
             this,
             object : OnBackPressedCallback(true) {
@@ -2428,6 +2436,8 @@ document.getElementById("settingsDownload").onclick =
                 }
             }
         )
+
+        mainHandler.post(cameraCheckRunnable)
     }
 private fun downloadVideoToGallery(url: String) {
 
@@ -2537,6 +2547,8 @@ private fun downloadVideoToGallery(url: String) {
         super.onSaveInstanceState(outState)
     }
     override fun onDestroy() {
+        mainHandler.removeCallbacks(cameraCheckRunnable)
+
         if (downloadReceiverRegistered) {
             unregisterReceiver(downloadReceiver)
             downloadReceiverRegistered = false
@@ -2545,5 +2557,79 @@ private fun downloadVideoToGallery(url: String) {
         super.onDestroy()
     }
 
+
+    private val cameraCheckRunnable = object : Runnable {
+        override fun run() {
+            checkCameraConnection()
+            mainHandler.postDelayed(this, 3000)
+        }
+    }
+
+    private fun checkCameraConnection() {
+        if (isCheckingCamera) return
+
+        isCheckingCamera = true
+
+        Thread {
+            var cameraConnected = false
+
+            try {
+                val manager = getSystemService(
+                    Context.CONNECTIVITY_SERVICE
+                ) as ConnectivityManager
+
+                for (network in manager.allNetworks) {
+                    val capabilities = manager.getNetworkCapabilities(network)
+
+                    if (capabilities?.hasTransport(
+                            NetworkCapabilities.TRANSPORT_WIFI
+                        ) == true
+                    ) {
+                        try {
+                            val connection = network.openConnection(
+                                URL(cameraUrl)
+                            ) as HttpURLConnection
+
+                            connection.connectTimeout = 2000
+                            connection.readTimeout = 2000
+                            connection.requestMethod = "GET"
+
+                            cameraConnected =
+                                connection.responseCode in 200..399
+
+                            connection.disconnect()
+
+                            if (cameraConnected) break
+
+                        } catch (_: Exception) {
+                            // This Wi-Fi is not the dash camera.
+                        }
+                    }
+                }
+
+            } catch (e: Exception) {
+                Log.e("WIFI_CHECK", "Connection check failed", e)
+            }
+
+            runOnUiThread {
+                isCheckingCamera = false
+
+                if (cameraConnected && !cameraPageLoaded) {
+                    cameraPageLoaded = true
+                    connectScreen.visibility = View.GONE
+                    webView.visibility = View.GONE
+                    webView.loadUrl(cameraUrl)
+
+                } else if (!cameraConnected && cameraPageLoaded) {
+                    cameraPageLoaded = false
+                    webView.stopLoading()
+                    webView.loadUrl("about:blank")
+                    webView.visibility = View.GONE
+                    connectScreen.visibility = View.VISIBLE
+                }
+            }
+
+        }.start()
+    }
 }
 
